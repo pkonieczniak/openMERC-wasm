@@ -934,7 +934,11 @@ void COM_DefaultExtension (char *path, const char *extension)
 ============================================================================
 */
 
+#ifdef __EMSCRIPTEN__
+static qboolean	bigendien;
+#else
 qboolean	bigendien;
+#endif
 
 // can't just use function pointers, or dll linkage can
 // mess up when qcommon is included in multiple places
@@ -1063,7 +1067,11 @@ char	*va(const char *format, ...)
 }
 
 
+#ifdef __EMSCRIPTEN__
+static char	com_token[257];
+#else
 char	com_token[257];
+#endif
 
 /*
 ==============

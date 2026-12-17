@@ -50,6 +50,61 @@ byte *membase;
 size_t maxhunksize;
 size_t curhunksize;
 
+#ifdef __EMSCRIPTEN__
+void *
+Hunk_Begin(int maxsize)
+{
+	maxhunksize = (size_t)maxsize + sizeof(size_t) + 32;
+	curhunksize = 0;
+
+	/* calloc matches mmap(MAP_ANONYMOUS) zero-initialisation; keep base address stable for Hunk_Alloc pointers */
+	membase = (byte *)calloc(1, maxhunksize);
+
+	if (membase == NULL)
+	{
+		Sys_Error("unable to allocate %d bytes", maxsize);
+	}
+
+	*((size_t *)membase) = curhunksize;
+
+	return membase + sizeof(size_t);
+}
+
+void *
+Hunk_Alloc(int size)
+{
+	byte *buf;
+
+	size = (size + 31) & ~31;
+
+	if (curhunksize + (size_t)size > maxhunksize)
+	{
+		Sys_Error("%s: overflow %zu > %zu",
+			__func__, curhunksize + (size_t)size, maxhunksize);
+	}
+
+	buf = membase + sizeof(size_t) + curhunksize;
+	curhunksize += (size_t)size;
+	return buf;
+}
+
+int
+Hunk_End(void)
+{
+	*((size_t *)membase) = curhunksize + sizeof(size_t);
+	return (int)curhunksize;
+}
+
+void
+Hunk_Free(void *base)
+{
+	if (base)
+	{
+		byte *m = ((byte *)base) - sizeof(size_t);
+		free(m);
+	}
+}
+#else
 void *
 Hunk_Begin(int maxsize)
 {
@@ -171,4 +226,5 @@ Hunk_Free(void *base)
 		}
 	}
 }
+#endif
 

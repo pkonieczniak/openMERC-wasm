@@ -3254,8 +3254,12 @@ void GL3_UpdateUBO3D(void)
 	}
 
 	++gl3_numBufferUniforms;
+#ifdef __EMSCRIPTEN__
+	p = NULL;
+#else
 	p = glMapBufferRange(GL_UNIFORM_BUFFER, ringoff, ringstride,
 		GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT | GL_MAP_INVALIDATE_RANGE_BIT);
+#endif
 
 	if (p)
 	{

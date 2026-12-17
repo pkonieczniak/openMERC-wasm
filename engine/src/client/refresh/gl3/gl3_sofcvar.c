@@ -25,7 +25,11 @@ cvar_t *gl_fogend, *gl_fogtime, *gl_fogdensityrange, *r_warnings, *gl_swapinterv
 cvar_t *r_nocull, *gl_lockpvs, *gl_driver, *gl_mode, *gl_bitdepth, *gl_displayrefresh;
 cvar_t *gl_allow_cds, *gl_allow_software, *vid_card, *cpu_memory_level, *cpu_speed_level;
 cvar_t *cpu_memory_using, *gl_ext_multitexture, *gl_s3_s3tc, *gl_ext_swapinterval;
+#ifdef __EMSCRIPTEN__
+cvar_t *gl_log, *gl_rj, *sc_framerate __asm__("om_ref_sc_framerate"), *s3tc_avail;
+#else
 cvar_t *gl_log, *gl_rj, *sc_framerate, *s3tc_avail;
+#endif
 cvar_t *ghl_mip, *ghl_poly_fact, *ghl_poly_unit, *ghl_specular, *ghl_light_method;
 
 /* gl_modulate as latched at renderer start (SPEC-413 §9) */

@@ -569,10 +569,12 @@ GL3_Relight_Apply(const char *mapname, byte *lightdata, int size, const byte *fa
 		R_Printf(PRINT_ALL, "relight: %s is out of date\n", path);
 	}
 
+#ifndef __EMSCRIPTEN__
 	if (r_om_relight->value == 1)
 	{
 		Relight_Spawn(mapname, cachename);
 	}
+#endif
 }
 
 /* r_om_deluxe: the light directions of lightmap samples at offset ofs of the lighting lump (byte = 128 + 127 x,

@@ -431,6 +431,9 @@ VID_GetRendererLibPath(const char *renderer, char *path, size_t len)
 qboolean
 VID_HasRenderer(const char *renderer)
 {
+#ifdef __EMSCRIPTEN__
+	return (renderer && (!Q_stricmp(renderer, "gles3") || !Q_stricmp(renderer, "gl3")));
+#else
 	char reflib_path[MAX_OSPATH] = {0};
 	VID_GetRendererLibPath(renderer, reflib_path, sizeof(reflib_path));
 
@@ -440,6 +443,7 @@ VID_HasRenderer(const char *renderer)
 	}
 
 	return false;
+#endif
 }
 
 /*

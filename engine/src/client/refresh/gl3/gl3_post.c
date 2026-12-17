@@ -4202,7 +4202,11 @@ DofFocus(void)
 		const float *v;
 
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, DF.pbo[DF.cur ^ 1]);
+#ifdef __EMSCRIPTEN__
+		v = NULL;
+#else
 		v = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, GL3_DOF_TAP_N * sizeof(float), GL_MAP_READ_BIT);
+#endif
 
 		if (v)
 		{

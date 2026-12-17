@@ -66,6 +66,48 @@ static void *Eng_AndroidLookup(const char *name)
 #define ENG_LOOKUP(winname, elfname) dlsym(RTLD_DEFAULT, elfname)
 #endif
 
+#ifdef __EMSCRIPTEN__
+/* Statically linked into openMerc.wasm: bind directly to engine exports. */
+extern void Com_Printf(const char *fmt, ...);
+extern void Com_DPrintf(const char *fmt, ...);
+extern void Com_Error(int code, const char *fmt, ...);
+extern cvar_t *SoFExp_Cvar_Get(const char *name, const char *value, int flags);
+static cvar_t *Wasm_Cvar_Get(const char *name, const char *value, int flags, void (*changed)(cvar_t *))
+{
+    (void)changed;
+    return SoFExp_Cvar_Get(name, value, flags);
+}
+extern void Cmd_AddCommand(const char *name, void (*fn)(void));
+extern void Cmd_RemoveCommand(const char *name);
+extern int Cmd_Argc(void);
+extern char *Cmd_Argv(int i);
+extern int SoFExp_FS_LoadFile(const char *name, void **buf, int unused);
+extern void FS_FreeFile(void *buf);
+extern int SoFExp_FS_FOpenFile(const char *name, int *handle);
+extern void SoFExp_FS_FCloseFile(int handle);
+extern int irand(int min, int max);
+extern void CL_GetEntitySoundOrigin(int entnum, float *out);
+
+qboolean Eng_Resolve(void)
+{
+    memset(&eng, 0, sizeof(eng));
+    eng.Com_Printf = Com_Printf;
+    eng.Com_DPrintf = Com_DPrintf;
+    eng.Com_Error = Com_Error;
+    eng.Cvar_Get = Wasm_Cvar_Get;
+    eng.Cmd_AddCommand = Cmd_AddCommand;
+    eng.Cmd_RemoveCommand = Cmd_RemoveCommand;
+    eng.Cmd_Argc = Cmd_Argc;
+    eng.Cmd_Argv = Cmd_Argv;
+    eng.FS_LoadFile = SoFExp_FS_LoadFile;
+    eng.FS_FreeFile = FS_FreeFile;
+    eng.FS_FOpenFile = SoFExp_FS_FOpenFile;
+    eng.FS_FCloseFile = SoFExp_FS_FCloseFile;
+    eng.irand = irand;
+    eng.CL_GetEntitySoundOrigin = CL_GetEntitySoundOrigin;
+    return true;
+}
+#else
 qboolean Eng_Resolve(void)
 {
 #ifdef _WIN32
@@ -104,6 +146,7 @@ qboolean Eng_Resolve(void)
 #undef IMPORT2
     return ok;
 }
+#endif
 
 void Eng_SetSoundStruct(void *const *ptrs)
 {

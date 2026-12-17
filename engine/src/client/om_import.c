@@ -1344,8 +1344,13 @@ CL_OM_EnsureGameData(void)
 			return; /* the engine goes on and reports the missing data as before */
 		}
 
+#ifdef __EMSCRIPTEN__
+		SDL_QuitSubSystem(SDL_INIT_VIDEO);
+		return;
+#else
 		memset(&pick, 0, sizeof(pick));
 		SDL_ShowOpenFileDialog(IMP_Picked, &pick, NULL, filt, 2, NULL, false);
+#endif
 
 		while (!SDL_GetAtomicInt(&pick.done))
 		{

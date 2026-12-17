@@ -45,6 +45,9 @@
 #include "../client/header/serverlist.h"
 #endif
 #include <setjmp.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 cvar_t *developer;
 cvar_t *modder;
@@ -180,6 +183,36 @@ Qcommon_Buildstring(void)
 	printf("Architecture: %s\n", YQ2ARCH);
 }
 
+#ifdef __EMSCRIPTEN__
+static long long em_oldtime;
+
+static void
+Qcommon_EmscriptenFrame(void)
+{
+	long long newtime = Sys_Microseconds();
+	long long delta = newtime - em_oldtime;
+
+	if (delta < 0)
+	{
+		delta = 0;
+	}
+	else if (delta > 250000)
+	{
+		delta = 250000;
+	}
+
+	curtime = (int)(newtime / 1000ll);
+	Qcommon_Frame((int)delta);
+	em_oldtime = newtime;
+}
+
+static void
+Qcommon_Mainloop(void)
+{
+	em_oldtime = Sys_Microseconds();
+	emscripten_set_main_loop(Qcommon_EmscriptenFrame, 0, 1);
+}
+#else
 static void
 Qcommon_Mainloop(void)
 {
@@ -230,13 +263,14 @@ Qcommon_Mainloop(void)
 		oldtime = newtime;
 	}
 }
+#endif
 
 /* SoF: default.cfg, then config.cfg (SPEC-301 Behaviour 2) */
 void Qcommon_ExecConfigs(qboolean gameStartUp)
 {
 	/* platform defaults default_video.cfg reads ($om_default_*): phones run the GLES renderer without MSAA (FSR and
 	   SMAA instead), PCs the GL 3 renderer with 8x MSAA */
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 	Cvar_FullSet("om_default_renderer", "gles3", CVAR_NOSET);
 	Cvar_FullSet("om_default_msaa", "0", CVAR_NOSET);
 #else
@@ -670,6 +704,11 @@ Qcommon_Frame(int usec)
 	if (R_IsVSyncActive())
 	{
 		float refreshrate = GLimp_GetRefreshRate();
+
+		if (refreshrate < 1.0f)
+		{
+			refreshrate = 60.0f;
+		}
 
 		// using refreshRate - 2, because targeting a value slightly below the
 		// (possibly not 100% correctly reported) refreshRate would introduce jittering, so only

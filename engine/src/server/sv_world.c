@@ -890,7 +890,11 @@ SV_CallTraceFilter(sof_tracefilter_t filter, sof_trace_t *candidate, const float
 
 	if (!mode)
 	{
+#ifdef __EMSCRIPTEN__
+		mode = Cvar_Get("sv_tracefilterarg", "1", 0);
+#else
 		mode = Cvar_Get("sv_tracefilterarg", "0", 0);
+#endif
 	}
 
 	if (mode->value == 1)

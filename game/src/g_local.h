@@ -529,7 +529,12 @@ extern cvar_t *fraglimit;
 extern cvar_t *timelimit;
 extern cvar_t *password;
 extern cvar_t *spectator_password;
-extern cvar_t *dedicated;
+#ifdef __EMSCRIPTEN__
+#define OM_GAME_SYM(name) __asm__("om_game_" #name)
+#else
+#define OM_GAME_SYM(name)
+#endif
+extern cvar_t *dedicated OM_GAME_SYM(dedicated);
 extern cvar_t *sv_gravity, *sv_gravityx, *sv_gravityy, *sv_gravityz;
 extern cvar_t *sv_maxvelocity;
 extern cvar_t *sv_rollspeed;
@@ -540,7 +545,7 @@ extern cvar_t *bob_up;
 extern cvar_t *bob_pitch;
 extern cvar_t *bob_roll;
 extern cvar_t *sv_cheats;
-extern cvar_t *maxclients;
+extern cvar_t *maxclients OM_GAME_SYM(maxclients);
 extern cvar_t *maxspectators;
 extern cvar_t *flood_msgs;
 extern cvar_t *flood_persecond;
@@ -549,15 +554,15 @@ extern cvar_t *flood_killdelay;
 extern cvar_t *sv_maplist;
 extern cvar_t *g_movescale;
 extern cvar_t *sv_suicidepenalty;
-extern cvar_t *ghl_specular, *ghl_light_method, *ghl_mip, *ghl_no_server_update;
+extern cvar_t *ghl_specular OM_GAME_SYM(ghl_specular), *ghl_light_method OM_GAME_SYM(ghl_light_method), *ghl_mip OM_GAME_SYM(ghl_mip), *ghl_no_server_update;
 extern cvar_t *ghl_precache_verts, *ghl_precache_texture;
-extern cvar_t *freezeworld;
+extern cvar_t *freezeworld OM_GAME_SYM(freezeworld);
 extern cvar_t *ctf_control_delay_time, *ctf_flag_respawn_time;
 extern cvar_t *ai_spawnfrequency;
 extern cvar_t *ei_show;
 extern cvar_t *pickupinfo;
-extern cvar_t *gl_pictip;
-extern cvar_t *fs_createpak;
+extern cvar_t *gl_pictip OM_GAME_SYM(gl_pictip);
+extern cvar_t *fs_createpak OM_GAME_SYM(fs_createpak);
 extern cvar_t *thirdpersoncam, *followenemy, *camera_viewdist;
 extern cvar_t *sv_pmodlistfile, *sv_altpmodlistfile;
 

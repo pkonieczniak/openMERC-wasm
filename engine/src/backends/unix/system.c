@@ -790,6 +790,171 @@ Sys_Realpath(const char *in, char *out, size_t size)
 
 /* ================================================================ */
 
+#ifdef __EMSCRIPTEN__
+#ifndef DEDICATED_ONLY
+#include "../../client/vid/header/ref.h"
+
+extern refexport_t GetRefAPI(refimport_t imp);
+extern const void *OM_GetSoFRefExports(void);
+extern void OM_Set2DScale(float scale);
+extern int OM_SetAlphaImage(const char *name, int w, int h, const unsigned char *rgba);
+extern void OM_SetSoFDirTable(const float (*table)[3], int count);
+extern void OM_WaterImpact(const float *pos, float strength);
+extern void OM_AutoTracerFrame(const void *in, int n);
+
+extern void OMsnd_S_Init(void);
+extern void OMsnd_S_Shutdown(void);
+extern void OMsnd_S_Touch(void);
+extern void OMsnd_S_FreeSound(void *sfx);
+extern void OMsnd_S_StartSound(const float *origin, int entnum, int entchannel,
+	void *sfx, float fvol, float attenuation, float timeofs);
+extern void OMsnd_S_StartLocalSound(const char *sound);
+extern void OMsnd_S_StopAllSounds(void);
+extern void OMsnd_S_Update(const float *origin, const float *forward,
+	const float *right, const float *up);
+extern void OMsnd_S_Activate(int active);
+extern void OMsnd_S_BeginRegistration(void);
+extern void *OMsnd_S_RegisterSound(const char *name);
+extern void OMsnd_S_EndRegistration(void);
+extern void *OMsnd_S_FindName(const char *name, int create);
+extern void OMsnd_S_RegisterMusicSet(const char *name);
+extern void OMsnd_S_RegisterAmbientSet(const char *path);
+extern void OMsnd_S_SetMusicIntensity(unsigned char value);
+extern void OMsnd_S_SetMusicDesignerInfo(unsigned char value);
+extern void OMsnd_S_SetGeneralAmbientSet(unsigned char index);
+extern void OMsnd_S_SetSoundProcType(unsigned char type);
+extern void OMsnd_S_SetSoundStruct(void *const *ptrs);
+extern void OMsnd_SNDEAX_SetEnvironment(int environment);
+extern void OMsnd_SNDEAX_SetEnvironmentLevel(void);
+#endif
+
+extern void *GetGameAPI(void *import);
+extern const char *OM_Game_OpenMerc_Module(void);
+extern void *GetPlayerClientAPI(void *common, void *client);
+extern void *GetPlayerServerAPI(void *common, void *server);
+extern const char *OM_Player_OpenMerc_Module(void);
+
+static int om_wasm_handle_ref = 1;
+static int om_wasm_handle_game = 2;
+static int om_wasm_handle_player = 3;
+static int om_wasm_handle_snd = 4;
+
+void *
+Sys_GetProcAddress(void *handle, const char *sym)
+{
+	if (!sym)
+	{
+		return NULL;
+	}
+
+#ifndef DEDICATED_ONLY
+	if (handle == &om_wasm_handle_ref)
+	{
+		if (!strcmp(sym, "GetRefAPI")) return (void *)&GetRefAPI;
+		if (!strcmp(sym, "OM_GetSoFRefExports")) return (void *)&OM_GetSoFRefExports;
+		if (!strcmp(sym, "OM_Set2DScale")) return (void *)&OM_Set2DScale;
+		if (!strcmp(sym, "OM_SetAlphaImage")) return (void *)&OM_SetAlphaImage;
+		if (!strcmp(sym, "OM_SetSoFDirTable")) return (void *)&OM_SetSoFDirTable;
+		if (!strcmp(sym, "OM_WaterImpact")) return (void *)&OM_WaterImpact;
+		if (!strcmp(sym, "OM_AutoTracerFrame")) return (void *)&OM_AutoTracerFrame;
+		return NULL;
+	}
+
+	if (handle == &om_wasm_handle_snd)
+	{
+		if (!strcmp(sym, "S_Init")) return (void *)&OMsnd_S_Init;
+		if (!strcmp(sym, "S_Shutdown")) return (void *)&OMsnd_S_Shutdown;
+		if (!strcmp(sym, "S_Touch")) return (void *)&OMsnd_S_Touch;
+		if (!strcmp(sym, "S_FreeSound")) return (void *)&OMsnd_S_FreeSound;
+		if (!strcmp(sym, "S_StartSound")) return (void *)&OMsnd_S_StartSound;
+		if (!strcmp(sym, "S_StartLocalSound")) return (void *)&OMsnd_S_StartLocalSound;
+		if (!strcmp(sym, "S_StopAllSounds")) return (void *)&OMsnd_S_StopAllSounds;
+		if (!strcmp(sym, "S_Update")) return (void *)&OMsnd_S_Update;
+		if (!strcmp(sym, "S_Activate")) return (void *)&OMsnd_S_Activate;
+		if (!strcmp(sym, "S_BeginRegistration")) return (void *)&OMsnd_S_BeginRegistration;
+		if (!strcmp(sym, "S_RegisterSound")) return (void *)&OMsnd_S_RegisterSound;
+		if (!strcmp(sym, "S_EndRegistration")) return (void *)&OMsnd_S_EndRegistration;
+		if (!strcmp(sym, "S_FindName")) return (void *)&OMsnd_S_FindName;
+		if (!strcmp(sym, "S_RegisterMusicSet")) return (void *)&OMsnd_S_RegisterMusicSet;
+		if (!strcmp(sym, "S_RegisterAmbientSet")) return (void *)&OMsnd_S_RegisterAmbientSet;
+		if (!strcmp(sym, "S_SetMusicIntensity")) return (void *)&OMsnd_S_SetMusicIntensity;
+		if (!strcmp(sym, "S_SetMusicDesignerInfo")) return (void *)&OMsnd_S_SetMusicDesignerInfo;
+		if (!strcmp(sym, "S_SetGeneralAmbientSet")) return (void *)&OMsnd_S_SetGeneralAmbientSet;
+		if (!strcmp(sym, "S_SetSoundProcType")) return (void *)&OMsnd_S_SetSoundProcType;
+		if (!strcmp(sym, "S_SetSoundStruct")) return (void *)&OMsnd_S_SetSoundStruct;
+		if (!strcmp(sym, "SNDEAX_SetEnvironment")) return (void *)&OMsnd_SNDEAX_SetEnvironment;
+		if (!strcmp(sym, "SNDEAX_SetEnvironmentLevel")) return (void *)&OMsnd_SNDEAX_SetEnvironmentLevel;
+		return NULL;
+	}
+#endif
+
+	if (handle == &om_wasm_handle_game)
+	{
+		if (!strcmp(sym, "GetGameAPI")) return (void *)&GetGameAPI;
+		if (!strcmp(sym, "OpenMerc_Module")) return (void *)&OM_Game_OpenMerc_Module;
+		return NULL;
+	}
+
+	if (handle == &om_wasm_handle_player)
+	{
+		if (!strcmp(sym, "GetPlayerClientAPI")) return (void *)&GetPlayerClientAPI;
+		if (!strcmp(sym, "GetPlayerServerAPI")) return (void *)&GetPlayerServerAPI;
+		if (!strcmp(sym, "OpenMerc_Module")) return (void *)&OM_Player_OpenMerc_Module;
+		return NULL;
+	}
+
+	return NULL;
+}
+
+void
+Sys_FreeLibrary(void *handle)
+{
+	(void)handle;
+}
+
+void *
+Sys_LoadLibrary(const char *path, const char *sym, void **handle)
+{
+	void *h = NULL;
+
+	*handle = NULL;
+	if (!path)
+	{
+		return NULL;
+	}
+
+	if (strstr(path, "ref_gles3") || strstr(path, "ref_gl3"))
+	{
+		h = &om_wasm_handle_ref;
+	}
+	else if (strstr(path, "gamex86"))
+	{
+		h = &om_wasm_handle_game;
+	}
+	else if (strstr(path, "player"))
+	{
+		h = &om_wasm_handle_player;
+	}
+	else if (strstr(path, "OMsnd"))
+	{
+		h = &om_wasm_handle_snd;
+	}
+
+	if (!h)
+	{
+		Com_Printf("%s failed: unknown static wasm module %s\n", __func__, path);
+		return NULL;
+	}
+
+	*handle = h;
+	if (!sym)
+	{
+		return NULL;
+	}
+
+	return Sys_GetProcAddress(h, sym);
+}
+#else
 void *
 Sys_GetProcAddress(void *handle, const char *sym)
 {
@@ -892,6 +1057,7 @@ Sys_LoadLibrary(const char *path, const char *sym, void **handle)
 
 	return entry;
 }
+#endif
 
 /* ================================================================ */
 

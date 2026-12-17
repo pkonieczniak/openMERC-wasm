@@ -1280,6 +1280,17 @@ SV_LoadGameLibrary(void)
 		Com_Error(ERR_FATAL, "game module loaded twice (SV_UnloadGameLibrary missing)");
 	}
 
+#ifdef __EMSCRIPTEN__
+	entry = Sys_LoadLibrary(SV_GAME_LIBRARY, "GetGameAPI", &game_library);
+	if (entry)
+	{
+		Com_DPrintf("LoadLibrary (%s) [static wasm]\n", SV_GAME_LIBRARY);
+		sv_gamechecksum = 0;
+		return (sof_getgameapi_t)entry;
+	}
+	return NULL;
+#endif
+
 	/* <current directory>/final, <current directory>, then the search paths */
 	if (!Sys_Realpath(".", cwd, sizeof(cwd)))
 	{

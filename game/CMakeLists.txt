@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.20)
 project(OMGame C CXX)
 
 # OpenMerc: SoF / Quake code assumes a signed char (x86); ARM's default is unsigned
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID OR EMSCRIPTEN)
 	add_compile_options(-fsigned-char)
 endif()
 
@@ -61,11 +61,18 @@ list(APPEND OM_GAME_CPP ${OM_GAME_PKG_CPP})
 set(OM_GAME_SOURCES ${OM_GAME_CPP} ${OM_GAME_H} ${OM_GAME_PKG_H})
 
 if(OM_GAME_CPP)
-  add_library(gamex86 SHARED ${OM_GAME_SOURCES} gamex86.def
-    ${CMAKE_CURRENT_SOURCE_DIR}/../engine/src/common/om_corpse.c)
+  if(EMSCRIPTEN)
+    add_library(gamex86 STATIC ${OM_GAME_SOURCES}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../engine/src/common/om_corpse.c)
+  else()
+    add_library(gamex86 SHARED ${OM_GAME_SOURCES} gamex86.def
+      ${CMAKE_CURRENT_SOURCE_DIR}/../engine/src/common/om_corpse.c)
+  endif()
   target_include_directories(gamex86 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../engine/src/common)
   target_compile_definitions(gamex86 PRIVATE _CRT_SECURE_NO_WARNINGS GAME_INCLUDE)
-  set_target_properties(gamex86 PROPERTIES PREFIX "" OUTPUT_NAME "gamex86")
+  if(NOT EMSCRIPTEN)
+    set_target_properties(gamex86 PROPERTIES PREFIX "" OUTPUT_NAME "gamex86")
+  endif()
   if(MSVC)
     target_compile_options(gamex86 PRIVATE /W3 /wd4244 /wd4305 /wd4996 /wd4018 /wd4267 /EHs-c- /GR- /fp:precise)
     target_compile_definitions(gamex86 PRIVATE _HAS_EXCEPTIONS=0)
@@ -80,6 +87,9 @@ if(OM_GAME_CPP)
   if(NOT MSVC)
     # the sources were written for MSVC's defaults: no strict aliasing, no exceptions or RTTI needed
     target_compile_options(gamex86 PRIVATE -fno-strict-aliasing -fno-exceptions -fno-rtti)
+  endif()
+  if(EMSCRIPTEN)
+    return()
   endif()
   om_elf_module_exports(gamex86 ${CMAKE_CURRENT_SOURCE_DIR}/gamex86.def)
   # savegames name the module's callbacks and tables (src/save/save_symtab.cpp): the linker map's symbols are written

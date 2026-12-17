@@ -451,7 +451,11 @@ static float G_RunFrameExport(int framenum)
 
 /* OpenMerc marker export: the engine counts a game/player module pair that both
    carry it as "pure" for sv_violence bit 0x20 (docs/DEVIATIONS.md, pure server). */
+#ifdef __EMSCRIPTEN__
+extern "C" OM_EXPORT const char *OM_Game_OpenMerc_Module(void)
+#else
 extern "C" OM_EXPORT const char *OpenMerc_Module(void)
+#endif
 {
 	return "OpenMerc game module";
 }

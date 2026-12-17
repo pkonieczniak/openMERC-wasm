@@ -43,6 +43,9 @@
 // Switch of the thread local stuff. Breaks mingw under Windows.
 #define STBI_NO_THREAD_LOCALS
 // include implementation part of stb_image into this file
+#ifdef __EMSCRIPTEN__
+#define STB_IMAGE_STATIC
+#endif
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 

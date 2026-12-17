@@ -126,7 +126,11 @@ typedef	int	fixed16_t;
 
 struct cplane_s;
 
+#ifdef __EMSCRIPTEN__
+extern vec3_t vec3_origin __asm__("om_game_vec3_origin");
+#else
 extern vec3_t vec3_origin;
+#endif
 
 #define	nanmask (255<<23)
 

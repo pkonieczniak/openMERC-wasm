@@ -322,7 +322,11 @@ extern float (*gl3_flrand_fn)(float min, float max);
 /* ---------------- gl3_sofcvar.c (SPEC-413) ---------------- */
 void GL3_SoF_RegisterCvars(void);
 extern cvar_t *gl_picmip, *gl_pictip, *gl_skymip, *r_isf, *r_iaf, *vid_brightness, *vid_contrast;
+#ifdef __EMSCRIPTEN__
+extern cvar_t *gl_modulate, *gl_monolightmap, *gl_textureclamp, *fs_createpak __asm__("om_ref_fs_createpak");
+#else
 extern cvar_t *gl_modulate, *gl_monolightmap, *gl_textureclamp, *fs_createpak;
+#endif
 extern cvar_t *gl_ext_anisotropic, *gl_scissor_broken, *gl_gentextures_broken;
 extern cvar_t *r_nearclipdist, *r_farclipdist, *gl_clear, *gl_ztrick, *gl_drawmode, *gl_drawflat;
 extern cvar_t *gl_dynamic, *gl_saturatelighting, *gl_dlightintensity, *gl_detailtexturing;

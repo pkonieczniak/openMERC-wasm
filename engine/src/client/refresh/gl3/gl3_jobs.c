@@ -18,6 +18,25 @@
 
 #include "header/local.h"
 
+#ifdef __EMSCRIPTEN__
+/* Single-threaded WebAssembly build: execute parallel-for items directly on the main thread. */
+void
+GL3_ParallelFor(int n, void (*fn)(int i, void *ctx), void *ctx)
+{
+	int i;
+
+	for (i = 0; i < n; i++)
+	{
+		fn(i, ctx);
+	}
+}
+
+void
+GL3_Jobs_Shutdown(void)
+{
+}
+#else
+
 #ifdef _WIN32
 #include <windows.h>
 #else
@@ -300,3 +319,4 @@ GL3_Jobs_Shutdown(void)
 
 	memset(&J, 0, sizeof(J));
 }
+#endif

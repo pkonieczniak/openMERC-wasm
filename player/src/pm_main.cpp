@@ -276,7 +276,11 @@ extern "C" PlayerExport *GetPlayerClientAPI(PlayerCommonImport *common, PlayerCl
 }
 
 /* OpenMerc marker export (see game/src/g_main.cpp, docs/DEVIATIONS.md "pure server") */
+#ifdef __EMSCRIPTEN__
+extern "C" const char *OM_Player_OpenMerc_Module(void)
+#else
 extern "C" const char *OpenMerc_Module(void)
+#endif
 {
 	return "OpenMerc player module";
 }

@@ -1033,7 +1033,11 @@ extern cvar_t *r_vsync;
 extern cvar_t *r_retexturing;
 extern cvar_t *r_om_hdseam;
 extern cvar_t *r_scale8bittextures;
+#ifdef __EMSCRIPTEN__
+extern cvar_t *vid_fullscreen __asm__("om_ref_vid_fullscreen");
+#else
 extern cvar_t *vid_fullscreen;
+#endif
 extern cvar_t *r_mode;
 extern cvar_t *r_customwidth;
 extern cvar_t *r_customheight;
@@ -1057,7 +1061,11 @@ extern cvar_t *r_gunfov;
 extern cvar_t *r_farsee;
 extern cvar_t *r_drawworld;
 
+#ifdef __EMSCRIPTEN__
+extern cvar_t *vid_gamma __asm__("om_ref_vid_gamma");
+#else
 extern cvar_t *vid_gamma;
+#endif
 extern cvar_t *gl3_intensity;
 extern cvar_t *gl3_intensity_2D;
 extern cvar_t *gl_anisotropic;

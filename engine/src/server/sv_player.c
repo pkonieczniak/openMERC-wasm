@@ -98,6 +98,17 @@ SV_OpenPlayerLibrary(void)
 		return true;
 	}
 
+#ifdef __EMSCRIPTEN__
+	Sys_LoadLibrary(SV_PLAYER_LIBRARY, NULL, &player_library);
+	if (player_library)
+	{
+		Com_DPrintf("LoadLibrary (%s) [static wasm]\n", SV_PLAYER_LIBRARY);
+		player_checksum = 0;
+		return true;
+	}
+	return false;
+#endif
+
 	if (Sys_Realpath(".", cwd, sizeof(cwd)))
 	{
 		Com_sprintf(name, sizeof(name), "%s/final/%s", cwd, SV_PLAYER_LIBRARY);

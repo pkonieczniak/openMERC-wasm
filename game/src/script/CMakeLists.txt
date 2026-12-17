@@ -11,10 +11,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # same runtime and code generation as gamex86 (game/CMakeLists.txt)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-add_library(om_script STATIC
+set(OM_SCRIPT_SRCS
   script_host.h script_vm.h script_internal.h
-  script_value.cpp script_vm.cpp script_save.cpp script_ai_table.inc
-  ../../../engine/src/common/om_play.c)
+  script_value.cpp script_vm.cpp script_save.cpp script_ai_table.inc)
+if(NOT EMSCRIPTEN)
+  list(APPEND OM_SCRIPT_SRCS ../../../engine/src/common/om_play.c)
+endif()
+add_library(om_script STATIC ${OM_SCRIPT_SRCS})
 target_include_directories(om_script PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_CURRENT_SOURCE_DIR}/../../../engine/src/common)

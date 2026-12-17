@@ -108,7 +108,9 @@ static void out_init(void)
         alSourcei(mout[t].src, AL_SOURCE_RELATIVE, AL_TRUE);
         alSourcef(mout[t].src, AL_ROLLOFF_FACTOR, 0.0f);
         alSource3f(mout[t].src, AL_POSITION, 0.0f, 0.0f, 0.0f);
+#ifdef AL_DIRECT_CHANNELS_SOFT
         alSourcei(mout[t].src, AL_DIRECT_CHANNELS_SOFT, AL_TRUE); /* left and right as they are */
+#endif
         alSourcef(mout[t].src, AL_GAIN, 0.0f);
         for (i = 0; i < MUS_BUFFERS; i++)
             mout[t].freebuf[i] = mout[t].bufs[i];

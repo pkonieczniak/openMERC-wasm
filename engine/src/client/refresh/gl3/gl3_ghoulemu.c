@@ -3113,8 +3113,12 @@ Flush(void)
 					emuringoff = 0;
 				}
 
+#ifdef __EMSCRIPTEN__
+				p = NULL;
+#else
 				p = glMapBufferRange(GL_ARRAY_BUFFER, emuringoff, bytes,
 					GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT | GL_MAP_INVALIDATE_RANGE_BIT);
+#endif
 
 				if (p)
 				{

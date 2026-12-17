@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.20)
 project(OMsnd C)
 
 # OpenMerc: SoF / Quake code assumes a signed char (x86); ARM's default is unsigned
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID OR EMSCRIPTEN)
 	add_compile_options(-fsigned-char)
 endif()
 
@@ -25,6 +25,22 @@ if(WIN32 AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
   message(WARNING "OMsnd must be built for 32-bit x86 to load into SoF.exe")
 endif()
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../tools/build/OMModuleExports.cmake)
+
+if(EMSCRIPTEN)
+  add_library(OMsnd STATIC
+    src/snd_dma.c
+    src/snd_mem.c
+    src/snd_adp.c
+    src/snd_voice.c
+    src/snd_engine.c
+    src/snd_ambient.c
+    src/snd_music.c
+    src/snd_efx.c
+    src/snd_local.h)
+  target_compile_definitions(OMsnd PRIVATE _CRT_SECURE_NO_WARNINGS)
+  target_compile_options(OMsnd PRIVATE -fno-strict-aliasing)
+  return()
+endif()
 
 find_package(OpenAL CONFIG REQUIRED)
 

@@ -7,7 +7,7 @@ cmake_minimum_required(VERSION 3.20)
 project(OMPlayer CXX)
 
 # OpenMerc: SoF / Quake code assumes a signed char (x86); ARM's default is unsigned
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID OR EMSCRIPTEN)
 	add_compile_options(-fsigned-char)
 endif()
 
@@ -44,10 +44,16 @@ set(OM_PLAYER_SOURCES
   src/pm_predict.cpp)
 
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/pm_main.cpp)
-  add_library(player SHARED ${OM_PLAYER_SOURCES} player.def)
+  if(EMSCRIPTEN)
+    add_library(player STATIC ${OM_PLAYER_SOURCES})
+  else()
+    add_library(player SHARED ${OM_PLAYER_SOURCES} player.def)
+  endif()
   # Ghoul interfaces from the engine's library (I3); without the define src/om_ghoul.h uses its own copy
   target_compile_definitions(player PRIVATE _CRT_SECURE_NO_WARNINGS OM_PLAYER_USE_ENGINE_GHOUL)
-  set_target_properties(player PROPERTIES PREFIX "" OUTPUT_NAME "player")
+  if(NOT EMSCRIPTEN)
+    set_target_properties(player PROPERTIES PREFIX "" OUTPUT_NAME "player")
+  endif()
   if(MSVC)
     # no C++ exceptions across the module boundary: build without exception handling
     target_compile_options(player PRIVATE /W4 /wd4100 /wd4201 /wd4996 /EHs-c- /GR-)
@@ -55,14 +61,16 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/pm_main.cpp)
   else()
     target_compile_options(player PRIVATE -fno-strict-aliasing -fno-exceptions -fno-rtti)
   endif()
-  om_elf_module_exports(player ${CMAKE_CURRENT_SOURCE_DIR}/player.def)
+  if(NOT EMSCRIPTEN)
+    om_elf_module_exports(player ${CMAKE_CURRENT_SOURCE_DIR}/player.def)
 
-  # host unit tests of the engine-independent rules (same sources): build-player-x86-*/pm_unit.exe
-  add_executable(pm_unit test/unit/pm_unit.cpp ${OM_PLAYER_SOURCES})
-  target_compile_definitions(pm_unit PRIVATE _CRT_SECURE_NO_WARNINGS OM_PLAYER_USE_ENGINE_GHOUL)
-  if(MSVC)
-    target_compile_options(pm_unit PRIVATE /W3 /EHs-c- /GR-)
-    target_compile_definitions(pm_unit PRIVATE _HAS_EXCEPTIONS=0)
+    # host unit tests of the engine-independent rules (same sources): build-player-x86-*/pm_unit.exe
+    add_executable(pm_unit test/unit/pm_unit.cpp ${OM_PLAYER_SOURCES})
+    target_compile_definitions(pm_unit PRIVATE _CRT_SECURE_NO_WARNINGS OM_PLAYER_USE_ENGINE_GHOUL)
+    if(MSVC)
+      target_compile_options(pm_unit PRIVATE /W3 /EHs-c- /GR-)
+      target_compile_definitions(pm_unit PRIVATE _HAS_EXCEPTIONS=0)
+    endif()
   endif()
 endif()
 

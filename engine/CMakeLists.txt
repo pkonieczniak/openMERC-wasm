@@ -12,7 +12,7 @@ endif()
 project(openMerc C CXX) # OpenMerc I1b: CXX for server/sv_ghoul.cpp
 
 # OpenMerc: SoF / Quake code assumes a signed char (x86); ARM's default is unsigned
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm|aarch64|ARM64)" OR ANDROID OR EMSCRIPTEN)
 	add_compile_options(-fsigned-char)
 endif()
 
@@ -252,7 +252,14 @@ endif()
 # Required libraries to build the different components of the binaries. Find
 # them and add the include/linker directories and flags (in case the package
 # manager find it in a weird place).
-if (SDL3_SUPPORT)
+if (EMSCRIPTEN)
+	if (SDL3_SUPPORT)
+		add_compile_options(--use-port=sdl3)
+		add_definitions(-DUSE_SDL3)
+	else()
+		add_compile_options(-sUSE_SDL=2)
+	endif()
+elseif (SDL3_SUPPORT)
 	find_package(SDL3 REQUIRED)
 	add_definitions(-DUSE_SDL3)
 else()
@@ -291,12 +298,16 @@ if (${CURL_SUPPORT})
 endif()
 
 # General linker flags.
-if(NOT MSVC)
+if(NOT MSVC AND NOT EMSCRIPTEN)
 	list(APPEND yquake2LinkerFlags m)
 endif()
-list(APPEND yquake2LinkerFlags ${CMAKE_DL_LIBS})
+if(NOT EMSCRIPTEN)
+	list(APPEND yquake2LinkerFlags ${CMAKE_DL_LIBS})
+endif()
 
-if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+if(EMSCRIPTEN)
+	# wasm-ld does not use -rdynamic or --no-undefined
+elseif(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 	if(!MSVC)
 		list(APPEND yquake2LinkerFlags "-static-libgcc")
 	endif()
@@ -312,7 +323,7 @@ else()
 	endif()
 endif()
 
-if(NOT ${CMAKE_SYSTEM_NAME} MATCHES "Darwin" AND NOT ${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD" AND NOT WIN32)
+if(NOT EMSCRIPTEN AND NOT ${CMAKE_SYSTEM_NAME} MATCHES "Darwin" AND NOT ${CMAKE_SYSTEM_NAME} MATCHES "OpenBSD" AND NOT WIN32)
 	list(APPEND yquake2LinkerFlags "-Wl,--no-undefined")
 endif()
 
@@ -719,6 +730,58 @@ if(OM_IMAGE_URL_USED)
 endif()
 
 # Main executable: openMerc (openMerc.exe on Windows), client + listen server
+
+if(EMSCRIPTEN)
+	set(OM_WASM_GAME_LIB "" CACHE FILEPATH "Path to libgamex86.a for static WebAssembly linking")
+	set(OM_WASM_SCRIPT_LIB "" CACHE FILEPATH "Path to libom_script.a for static WebAssembly linking")
+	set(OM_WASM_PLAYER_LIB "" CACHE FILEPATH "Path to libplayer.a for static WebAssembly linking")
+	set(OM_WASM_SOUND_LIB "" CACHE FILEPATH "Path to libOMsnd.a for static WebAssembly linking")
+
+	# Build ref_gles3 as a static library without duplicating engine common sources.
+	set(GL3-WASM-Source ${GL3-Source})
+	list(REMOVE_ITEM GL3-WASM-Source
+		${COMMON_SRC_DIR}/shared/shared.c
+		${COMMON_SRC_DIR}/om_tess.c
+		${COMMON_SRC_DIR}/om_fxcfg.c
+		${COMMON_SRC_DIR}/md4.c
+		${COMMON_SRC_DIR}/unzip/miniz/miniz.c
+		${COMMON_SRC_DIR}/unzip/miniz/miniz_tdef.c
+		${COMMON_SRC_DIR}/unzip/miniz/miniz_tinfl.c
+	)
+	add_library(ref_gles3 STATIC ${GL3-WASM-Source} ${Glad-GLES3-Source} ${GL3-Header} ${Glad-GLES3-Header})
+	target_include_directories(ref_gles3 PRIVATE ${CMAKE_SOURCE_DIR}/src/client/refresh/gl3/glad-gles3/include)
+	target_compile_definitions(ref_gles3 PRIVATE YQ2_GL3_GLES3=1 YQ2_GL3_GLES=1)
+
+	add_subdirectory(src/ghoul)
+
+	add_executable(openMerc ${Client-Source} ${Client-SDL-Source} ${Client-Header}
+			${Platform-Specific-Source} ${Backends-Generic-Source})
+	set_target_properties(openMerc PROPERTIES
+			RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/release
+			SUFFIX ".js")
+	target_compile_definitions(openMerc PRIVATE OM_SOF_ELF_EXPORTS)
+	target_link_libraries(openMerc
+			omghoul
+			ref_gles3
+			${OM_WASM_GAME_LIB}
+			${OM_WASM_SCRIPT_LIB}
+			${OM_WASM_PLAYER_LIB}
+			${OM_WASM_SOUND_LIB})
+	target_link_options(openMerc PRIVATE
+			--use-port=sdl3
+			--profiling-funcs
+			-sMIN_WEBGL_VERSION=2
+			-sMAX_WEBGL_VERSION=2
+			-sFULL_ES3=1
+			-sALLOW_MEMORY_GROWTH=1
+			-sINITIAL_MEMORY=268435456
+			-sSTACK_SIZE=4194304
+			-sFORCE_FILESYSTEM=1
+			-sINVOKE_RUN=0
+			"-sEXPORTED_RUNTIME_METHODS=['FS','IDBFS','callMain']"
+			-lidbfs.js)
+	return()
+endif()
 
 if(${CMAKE_SYSTEM_NAME} MATCHES "Windows")
 	add_executable(openMerc WIN32 ${Client-Source} ${Client-SDL-Source} ${Client-Header}

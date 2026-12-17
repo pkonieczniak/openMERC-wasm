@@ -33,7 +33,7 @@
 #include <SDL3/SDL_system.h>
 #endif
 
-#if defined(__linux) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__sun) || defined(__APPLE__)
+#if defined(__linux) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__sun) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
 #include <unistd.h> // readlink(), amongst others
 #endif
 
@@ -136,6 +136,8 @@ static void SetExecutablePath(char* exePath)
 	{
 		exePath[0] = '\0';
 	}
+#elif defined(__EMSCRIPTEN__)
+	Q_strlcpy(exePath, "/openMerc", PATH_MAX);
 
 #else
 

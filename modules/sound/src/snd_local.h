@@ -18,6 +18,32 @@
 #include <stddef.h>
 #include "../../../engine/src/common/header/om_platform.h" /* OpenMerc: MSVC names on other platforms */
 
+#ifdef __EMSCRIPTEN__
+/* When statically linked into openMerc.wasm, prefix OMsnd's exported API to avoid colliding with snd_host.c. */
+#define S_Init OMsnd_S_Init
+#define S_Shutdown OMsnd_S_Shutdown
+#define S_Touch OMsnd_S_Touch
+#define S_FreeSound OMsnd_S_FreeSound
+#define S_StartSound OMsnd_S_StartSound
+#define S_StartLocalSound OMsnd_S_StartLocalSound
+#define S_StopAllSounds OMsnd_S_StopAllSounds
+#define S_Update OMsnd_S_Update
+#define S_Activate OMsnd_S_Activate
+#define S_BeginRegistration OMsnd_S_BeginRegistration
+#define S_RegisterSound OMsnd_S_RegisterSound
+#define S_EndRegistration OMsnd_S_EndRegistration
+#define S_FindName OMsnd_S_FindName
+#define S_RegisterMusicSet OMsnd_S_RegisterMusicSet
+#define S_RegisterAmbientSet OMsnd_S_RegisterAmbientSet
+#define S_SetMusicIntensity OMsnd_S_SetMusicIntensity
+#define S_SetMusicDesignerInfo OMsnd_S_SetMusicDesignerInfo
+#define S_SetGeneralAmbientSet OMsnd_S_SetGeneralAmbientSet
+#define S_SetSoundProcType OMsnd_S_SetSoundProcType
+#define S_SetSoundStruct OMsnd_S_SetSoundStruct
+#define SNDEAX_SetEnvironment OMsnd_SNDEAX_SetEnvironment
+#define SNDEAX_SetEnvironmentLevel OMsnd_SNDEAX_SetEnvironmentLevel
+#endif
+
 typedef float vec_t;
 typedef vec_t vec3_t[3];
 typedef unsigned char byte;

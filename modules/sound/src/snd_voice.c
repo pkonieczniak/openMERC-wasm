@@ -33,7 +33,9 @@
 #include <AL/al.h>
 #include <AL/alc.h>
 #include <AL/alext.h>
+#ifndef __EMSCRIPTEN__
 #include <AL/efx.h>
+#endif
 
 #include "snd_local.h"
 
@@ -56,9 +58,15 @@ static char resampler_name[64] = "default";
 static ALint resampler = -1;
 static int dev_rate, dev_hrtf, dev_limiter;
 static qboolean have_spatialize, have_loop_points, have_radius, have_defer;
+#ifndef __EMSCRIPTEN__
 static LPALDEFERUPDATESSOFT p_defer;
 static LPALPROCESSUPDATESSOFT p_process;
 static LPALCREOPENDEVICESOFT p_reopen;
+#else
+static void (*p_defer)(void);
+static void (*p_process)(void);
+static ALCboolean (*p_reopen)(ALCdevice *, const ALCchar *, const ALCint *);
+#endif
 static ALCint attrs[32];
 static unsigned last_check;
 static int reopens;
@@ -110,6 +118,7 @@ static void setup_wave_capture(const char *file, int freq)
 
 static void pick_resampler(void)
 {
+#ifndef __EMSCRIPTEN__
     LPALGETSTRINGISOFT getstringi;
     ALint n, i;
     if (!alIsExtensionPresent("AL_SOFT_source_resampler"))
@@ -124,6 +133,7 @@ static void pick_resampler(void)
     if (resampler >= 0 && getstringi)
         _snprintf_s(resampler_name, sizeof(resampler_name), _TRUNCATE, "%s",
                     getstringi(AL_RESAMPLER_NAME_SOFT, resampler));
+#endif
 }
 
 static void setup_voice(ALuint s)
@@ -135,8 +145,10 @@ static void setup_voice(ALuint s)
     alSource3f(s, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
     alSourcef(s, AL_GAIN, 0.0f);
     alSourcef(s, AL_MAX_GAIN, 4.0f);
+#ifdef AL_SOURCE_RESAMPLER_SOFT
     if (resampler >= 0)
         alSourcei(s, AL_SOURCE_RESAMPLER_SOFT, resampler);
+#endif
 }
 
 static void build_attrs(void)
@@ -150,16 +162,20 @@ static void build_attrs(void)
     attrs[n++] = MAX_CHANNELS + 16;
     attrs[n++] = ALC_STEREO_SOURCES;
     attrs[n++] = 16;
+#ifdef ALC_OUTPUT_LIMITER_SOFT
     attrs[n++] = ALC_OUTPUT_LIMITER_SOFT;
     attrs[n++] = om_limiter->value ? ALC_TRUE : ALC_FALSE;
+#endif
     if (dev && alcIsExtensionPresent(dev, "ALC_SOFT_HRTF")) {
         attrs[n++] = ALC_HRTF_SOFT;
         attrs[n++] = om_hrtf->value > 0 ? ALC_TRUE : om_hrtf->value < 0 ? ALC_DONT_CARE_SOFT : ALC_FALSE;
     }
+#ifdef ALC_MAX_AUXILIARY_SENDS
     if (dev && alcIsExtensionPresent(dev, "ALC_EXT_EFX")) {
         attrs[n++] = ALC_MAX_AUXILIARY_SENDS;
         attrs[n++] = 1;
     }
+#endif
     attrs[n] = 0;
 }
 
@@ -173,7 +189,9 @@ static void read_device_state(void)
         alcGetIntegerv(dev, ALC_HRTF_SOFT, 1, &v);
     dev_hrtf = v;
     v = 0;
+#ifdef ALC_OUTPUT_LIMITER_SOFT
     alcGetIntegerv(dev, ALC_OUTPUT_LIMITER_SOFT, 1, &v);
+#endif
     dev_limiter = v;
 }
 
@@ -198,7 +216,11 @@ qboolean Vo_Init(const char *wavefile)
         return false;
     }
     build_attrs();
+#ifdef __EMSCRIPTEN__
+    ctx = alcCreateContext(dev, NULL);
+#else
     ctx = alcCreateContext(dev, attrs);
+#endif
     if (!ctx || !alcMakeContextCurrent(ctx)) {
         Snd_Printf("OMsnd: cannot create an OpenAL context\n");
         if (ctx)
@@ -216,12 +238,19 @@ qboolean Vo_Init(const char *wavefile)
     have_spatialize = alIsExtensionPresent("AL_SOFT_source_spatialize");
     have_loop_points = alIsExtensionPresent("AL_SOFT_loop_points");
     have_radius = alIsExtensionPresent("AL_EXT_SOURCE_RADIUS");
+#ifndef __EMSCRIPTEN__
     p_defer = (LPALDEFERUPDATESSOFT)alGetProcAddress("alDeferUpdatesSOFT");
     p_process = (LPALPROCESSUPDATESSOFT)alGetProcAddress("alProcessUpdatesSOFT");
     have_defer = alIsExtensionPresent("AL_SOFT_deferred_updates") && p_defer && p_process;
     p_reopen = alcIsExtensionPresent(dev, "ALC_SOFT_reopen_device")
                    ? (LPALCREOPENDEVICESOFT)alcGetProcAddress(dev, "alcReopenDeviceSOFT")
                    : NULL;
+#else
+    p_defer = NULL;
+    p_process = NULL;
+    have_defer = false;
+    p_reopen = NULL;
+#endif
     pick_resampler();
 
     alGenSources(MAX_CHANNELS, voices);
@@ -249,6 +278,8 @@ qboolean Vo_Init(const char *wavefile)
     al = GetModuleHandleA("OpenAL32.dll");
     if (al)
         GetModuleFileNameA(al, modpath, sizeof(modpath));
+#elif defined(__EMSCRIPTEN__)
+    _snprintf_s(modpath, sizeof(modpath), _TRUNCATE, "emscripten-webaudio");
 #else
     {
         Dl_info info;
@@ -279,6 +310,14 @@ static void make_describe(void)
  * context attributes alone through alcResetDeviceSOFT. */
 void Vo_ApplySettings(void)
 {
+#ifdef __EMSCRIPTEN__
+    if (om_device) om_device->modified = false;
+    if (om_hrtf) om_hrtf->modified = false;
+    if (om_limiter) om_limiter->modified = false;
+    if (om_rate) om_rate->modified = false;
+    if (om_refresh) om_refresh->modified = false;
+    return;
+#else
     qboolean newdev, newattrs;
     LPALCRESETDEVICESOFT p_reset;
     ALCboolean ok = ALC_FALSE;
@@ -323,6 +362,7 @@ void Vo_ApplySettings(void)
     read_device_state();
     make_describe();
     Snd_Printf("OMsnd: output now %s\n", describe);
+#endif
 }
 
 void Vo_Shutdown(void)
@@ -398,7 +438,9 @@ qboolean Vo_CheckDevice(void)
     if (now - last_check < 1000)
         return true;
     last_check = now;
+#ifdef ALC_CONNECTED
     alcGetIntegerv(dev, ALC_CONNECTED, 1, &connected);
+#endif
     if (connected)
         return true;
     if (p_reopen) {
@@ -558,15 +600,19 @@ void Vo_Apply(channel_t *ch)
         if (have_spatialize)
             alSourcei(s, AL_SOURCE_SPATIALIZE_SOFT, AL_TRUE);
         alSource3f(s, AL_POSITION, ch->sp.dir[0], ch->sp.dir[1], ch->sp.dir[2]);
+#ifdef AL_SOURCE_RADIUS
         if (have_radius)
             alSourcef(s, AL_SOURCE_RADIUS, ch->sp.spread);
+#endif
     } else {
         gain *= 1.0f / NONPOS_LEVEL;
         if (have_spatialize)
             alSourcei(s, AL_SOURCE_SPATIALIZE_SOFT, AL_FALSE);
         alSource3f(s, AL_POSITION, 0.0f, 0.0f, 0.0f);
+#ifdef AL_SOURCE_RADIUS
         if (have_radius)
             alSourcef(s, AL_SOURCE_RADIUS, 0.0f);
+#endif
     }
     if (gain < 0)
         gain = 0;
@@ -579,6 +625,7 @@ void Vo_Apply(channel_t *ch)
     alSourcef(s, AL_GAIN, gain);
 
     /* the environment reverb and the underwater filter are for the game world, not the menus */
+#ifndef __EMSCRIPTEN__
     slot = Snd_ClientActive() ? EFX_Slot() : 0;
     if (slot != voice_slot[idx]) {
         alSource3i(s, AL_AUXILIARY_SEND_FILTER, (ALint)(slot ? slot : AL_EFFECTSLOT_NULL), 0, AL_FILTER_NULL);
@@ -589,11 +636,16 @@ void Vo_Apply(channel_t *ch)
         alSourcei(s, AL_DIRECT_FILTER, (ALint)(filter ? filter : AL_FILTER_NULL));
         voice_filter[idx] = filter;
     }
+#else
+    (void)slot;
+    (void)filter;
+#endif
 }
 
 /* the app in the background: the device stops mixing (ALC_SOFT_pause_device), or at least goes silent */
 void Vo_PauseDevice(qboolean pause)
 {
+#ifndef __EMSCRIPTEN__
     LPALCDEVICEPAUSESOFT p;
     LPALCDEVICERESUMESOFT r;
     if (!ctx || !dev || !alcIsExtensionPresent(dev, "ALC_SOFT_pause_device"))
@@ -604,6 +656,9 @@ void Vo_PauseDevice(qboolean pause)
         p(dev);
     else if (!pause && r)
         r(dev);
+#else
+    (void)pause;
+#endif
 }
 
 void Vo_SetMasterMute(qboolean mute)

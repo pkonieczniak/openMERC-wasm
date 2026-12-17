@@ -967,7 +967,11 @@ Ring3DPut(GLenum target, GLsizeiptr ring, GLsizeiptr *off, const void *data, GLs
 	}
 
 	at = *off;
+#ifdef __EMSCRIPTEN__
+	p = NULL;
+#else
 	p = glMapBufferRange(target, at, bytes, GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT | GL_MAP_INVALIDATE_RANGE_BIT);
+#endif
 
 	if (p)
 	{

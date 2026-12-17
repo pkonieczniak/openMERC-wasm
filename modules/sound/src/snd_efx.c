@@ -18,6 +18,19 @@
  *
  * Implements: SPEC-113, SPEC-004 (SNDEAX_SetEnvironment, sound processing type)
  */
+#include "snd_local.h"
+
+#ifdef __EMSCRIPTEN__
+/* Emscripten's WebAudio OpenAL implementation does not provide EFX reverb/filters. */
+void EFX_Init(void *alcdevice) { (void)alcdevice; }
+void EFX_Shutdown(void) {}
+unsigned EFX_Slot(void) { return 0; }
+unsigned EFX_UnderwaterFilter(void) { return 0; }
+void EFX_SetMapEnvironment(const char *mapmodel) { (void)mapmodel; }
+void EFX_SetEnvironment(int env) { (void)env; }
+void EFX_SetProcType(int type) { (void)type; }
+void EFX_Info(void) { Snd_Printf("OMsnd: EFX reverb unavailable on WebAudio\n"); }
+#else
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -27,8 +40,6 @@
 #include <AL/alext.h>
 #include <AL/efx.h>
 #include <AL/efx-presets.h>
-
-#include "snd_local.h"
 
 static int proctype;
 
@@ -355,3 +366,4 @@ void EFX_Info(void)
                r->flGain, r->flGainHF, r->flDecayTime, r->flDecayHFRatio, r->flReflectionsGain,
                r->flReflectionsDelay, r->flLateReverbGain, r->flLateReverbDelay, r->flDensity);
 }
+#endif
