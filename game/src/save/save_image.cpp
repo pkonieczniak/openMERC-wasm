@@ -102,6 +102,11 @@ const ImageInfo &Image(void)
 		g_image.size = nt->OptionalHeader.SizeOfImage;
 		CodeFingerprint(h, &g_image.timestamp, &g_image.checksum);
 	}
+#elif defined(__EMSCRIPTEN__)
+	/* WASM32 linear memory data pointers and indirect function table indices both live within [0, 0x7fffffff). */
+	g_image.base = (const unsigned char *)0;
+	g_image.size = 0x7fffffff;
+	g_image.timestamp = (uint32_t)(uintptr_t)&ImageAnchor;
 #else
 	Dl_info info;
 	if (dladdr((void *)&ImageAnchor, &info) && info.dli_fbase) {
