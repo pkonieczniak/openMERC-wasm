@@ -767,9 +767,14 @@ if(EMSCRIPTEN)
 			${OM_WASM_SCRIPT_LIB}
 			${OM_WASM_PLAYER_LIB}
 			${OM_WASM_SOUND_LIB})
+	option(OM_WASM_PROFILING "Keep C/C++ function names in openMerc.wasm for debugging" OFF)
+	set(OM_WASM_EXTRA_LINK_FLAGS)
+	if(OM_WASM_PROFILING)
+		list(APPEND OM_WASM_EXTRA_LINK_FLAGS --profiling-funcs)
+	endif()
 	target_link_options(openMerc PRIVATE
 			--use-port=sdl3
-			--profiling-funcs
+			${OM_WASM_EXTRA_LINK_FLAGS}
 			-sMIN_WEBGL_VERSION=2
 			-sMAX_WEBGL_VERSION=2
 			-sFULL_ES3=1
