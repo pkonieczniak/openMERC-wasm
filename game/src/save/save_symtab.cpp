@@ -95,6 +95,16 @@ static bool Table(void)
 // "name" or "name+hex" for a pointer into the module, false if it is not ours or there is no table
 static bool SymName(const void *p, std::string &out)
 {
+#ifdef __EMSCRIPTEN__
+	/* Static WASM32 has no ASLR: indirect function table indices and static data addresses are deterministic per build
+	   (guarded by the FTSZ build fingerprint in save_level.cpp). */
+	if (!p)
+		return false;
+	char buf[32];
+	snprintf(buf, sizeof(buf), "wasm:%x", (uint32_t)(uintptr_t)p);
+	out = buf;
+	return true;
+#endif
 	const ImageInfo &im = Image();
 	const unsigned char *q = (const unsigned char *)p;
 	if (!Table() || !im.base || q < im.base || (uint64_t)(q - im.base) >= im.size)
@@ -268,6 +278,15 @@ static void *MsvcPtr(const std::string &name)
 
 static void *SymPtr(const std::string &name)
 {
+#ifdef __EMSCRIPTEN__
+	if (name.rfind("wasm:", 0) == 0) {
+		char *end = nullptr;
+		unsigned long v = strtoul(name.c_str() + 5, &end, 16);
+		if (end && *end == 0 && end != name.c_str() + 5)
+			return (void *)(uintptr_t)v;
+	}
+	return nullptr;
+#endif
 	if (!Table())
 		return nullptr;
 	if (s_byname.empty())

@@ -104,9 +104,11 @@ const ImageInfo &Image(void)
 	}
 #elif defined(__EMSCRIPTEN__)
 	/* WASM32 linear memory data pointers and indirect function table indices both live within [0, 0x7fffffff). */
+	static const char build_tag[] = "WASM:" __DATE__ " " __TIME__;
 	g_image.base = (const unsigned char *)0;
 	g_image.size = 0x7fffffff;
-	g_image.timestamp = (uint32_t)(uintptr_t)&ImageAnchor;
+	g_image.timestamp = Crc32((const unsigned char *)build_tag, sizeof(build_tag) - 1) ^ (uint32_t)(uintptr_t)&ImageAnchor;
+	g_image.checksum = (uint32_t)(uintptr_t)&ImageAnchor;
 #else
 	Dl_info info;
 	if (dladdr((void *)&ImageAnchor, &info) && info.dli_fbase) {

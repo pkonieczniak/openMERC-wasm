@@ -60,8 +60,14 @@ static void Fingerprint(int32_t out[9])
 	/* 'OMG2': pointers by symbol name (OMSY chunk, save_symtab.cpp) - another build of the module reads the save as
 	   long as the records keep their layout; 'OMG1' saves (offsets of one build) are refused */
 	out[0] = 0x4F4D4732; // 'OMG2'
+#ifdef __EMSCRIPTEN__
+	/* WASM saves encode raw deterministic table/memory pointers; bind them to this exact build. */
+	out[1] = (int32_t)im.timestamp;
+	out[2] = (int32_t)im.checksum;
+#else
 	out[1] = 0;
 	out[2] = 0;
+#endif
 	out[3] = 0;
 	out[4] = (int32_t)sizeof(edict_t);
 	out[5] = (int32_t)sizeof(gclient_t);
